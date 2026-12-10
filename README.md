@@ -116,11 +116,11 @@ The method does **not** outperform Random Forest, Deep SVDD or k-NN in AUROC, an
 ```
 .
 ├── README.md                    ← this file
-├── phase3_notebook.ipynb        ← complete experiment pipeline (data → models → tables → figures)
+├── notebook.ipynb               ← complete experiment pipeline (data → models → tables → figures)
 ├── architecture.png             ← diagram of the proposed method
-├── Phase3_Report.docx           ← Phase 3 implementation / evaluation report
+├── Report.docx                  ← Phase 3 implementation / evaluation report
 │
-├── phase3_outputs/              ← everything produced by one full run of the notebook
+├── outputs/                     ← everything produced by one full run of the notebook
 │   ├── tables/                  ← result tables (CSV/JSON), all_runs.csv, split_assignment.csv.gz
 │   ├── figures/                 ← all figures (PNG)
 │   ├── runs/                    ← one JSON per training run (361 files, incl. training history)
@@ -133,14 +133,14 @@ The method does **not** outperform Random Forest, Deep SVDD or k-NN in AUROC, an
 │   ├── refs.bib                 ← bibliography
 │   ├── sn-jnl.cls               ← Springer Nature journal class
 │   ├── sn-mathphys-num.bst      ← Springer Nature numeric bibliography style
-│   └── fig/                     ← figures used by main.tex (copies of the Phase 3 figures)
+│   └── fig/                     ← figures used by main.tex (copies of the figures)
 │
 └── poster_and_standee/
     ├── Poster_A3.pdf            ← research poster (A3)
     └── Standee_2.5x5ft.pdf      ← research standee (2.5 × 5 ft)
 ```
 
-### Notable files in `phase3_outputs/tables/`
+### Notable files in `outputs/tables/`
 
 | File | Content |
 |---|---|
@@ -158,7 +158,7 @@ The method does **not** outperform Random Forest, Deep SVDD or k-NN in AUROC, an
 | `run_config.json` | Full configuration, seeds, hash and software versions of the run |
 | `all_runs.csv` | One row per run (361 runs) |
 
-### Figures in `phase3_outputs/figures/`
+### Figures in `outputs/figures/`
 
 `main_results`, `roc_curves`, `per_group_auroc`, `ablations`, `rq2_shift`, `rq2_time_bins`, `cost`, `packet_limit`, `packet_count_distribution`, `dataset_class_by_day`, `s1_confusion_proposed`, `s1_per_class_f1`, `training_curve`, `tsne_s2`.
 
@@ -234,11 +234,11 @@ AUROC and TPR@5 %FPR (threshold-free unknown detection), average precision, unkn
 
 ## 7. Reproducing the experiments
 
-The whole pipeline lives in **`phase3_notebook.ipynb`**. It loads and cleans CIC-IDS2017, builds S1/S2/S3, simulates a packet graph per flow, trains the proposed model and five baselines, runs the four ablations and the packet-limit test, measures CPU cost, runs the significance tests, and writes every table and figure.
+The whole pipeline lives in **`notebook.ipynb`**. It loads and cleans CIC-IDS2017, builds S1/S2/S3, simulates a packet graph per flow, trains the proposed model and five baselines, runs the four ablations and the packet-limit test, measures CPU cost, runs the significance tests, and writes every table and figure.
 
 ### On Kaggle (the setup used for the paper)
 
-1. Create a Kaggle notebook and upload `phase3_notebook.ipynb`.
+1. Create a Kaggle notebook and upload `notebook.ipynb`.
 2. Attach the eight **GeneratedLabelledFlows** CSV files of CIC-IDS2017 as input data.
 3. Select a **GPU** (the paper used one NVIDIA Tesla T4).
 4. Run all cells. The notebook finds the CSVs anywhere under `/kaggle/input`.
@@ -246,7 +246,7 @@ The whole pipeline lives in **`phase3_notebook.ipynb`**. It loads and cleans CIC
 A complete run (**361 training runs**) takes about **45 minutes**.
 Set `QUICK = True` in the first code cell for a short version of the whole pipeline (about 5 minutes) – handy to check that everything works.
 
-Results are written to `/kaggle/working/phase3/` (`tables/`, `figures/`, `runs/`) and packed into `phase3_outputs.zip`; the contents of that archive are what you find in [`phase3_outputs/`](phase3_outputs/) here.
+Results are written to `/kaggle/working/phase3/` (`tables/`, `figures/`, `runs/`) and packed into `outputs.zip`; the contents of that archive are what you find in [`outputs/`](outputs/) here.
 
 ### Running elsewhere
 
@@ -288,8 +288,8 @@ File names follow `{setting}_{group}_{method}_N{packets}.npz` (arrays are saved 
 
 ```python
 import pandas as pd
-runs = pd.read_csv("phase3_outputs/tables/all_runs.csv")   # one row per run
-main = pd.read_csv("phase3_outputs/tables/main_results.csv")
+runs = pd.read_csv("outputs/tables/all_runs.csv")   # one row per run
+main = pd.read_csv("outputs/tables/main_results.csv")
 ```
 
 ### Trained models
@@ -355,7 +355,7 @@ Future work: use real packet sequences from the CIC-IDS2017 captures, test VPN/T
 
 - **Funding:** This research received no external funding.
 - **Conflict of interest:** The authors declare no conflict of interest.
-- **Data availability:** CIC-IDS2017 is publicly available from the Canadian Institute for Cybersecurity (<https://www.unb.ca/cic/datasets/ids-2017.html>). The split of every flow in every setting is in [`phase3_outputs/tables/split_assignment.csv.gz`](phase3_outputs/tables/).
+- **Data availability:** CIC-IDS2017 is publicly available from the Canadian Institute for Cybersecurity (<https://www.unb.ca/cic/datasets/ids-2017.html>). The split of every flow in every setting is in [`outputs/tables/split_assignment.csv.gz`](phase3_outputs/tables/).
 - **Code availability:** The complete experiment notebook, all result tables, all figures and the per-run results are in this repository.
 - **Use of AI-assisted tools:** The authors used Claude (Anthropic), an AI assistant, to help develop and debug the experiment code, to analyse the results and to draft and edit the text of the paper. The authors designed the study, ran all experiments, checked every result, table, figure and reference against the experiment outputs, and take full responsibility for the content.
 - **Author contribution:** Both authors contributed equally to all parts of the work.
