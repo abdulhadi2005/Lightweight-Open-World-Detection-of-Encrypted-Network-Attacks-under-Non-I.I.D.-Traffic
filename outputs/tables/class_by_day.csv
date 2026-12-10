@@ -1,0 +1,13 @@
+label,Monday,Tuesday,Wednesday,Thursday,Friday
+BENIGN,2566,2425,2435,4628,7946
+Bot,0,0,0,0,1349
+DDoS,0,0,0,0,5000
+DoS_GoldenEye,0,0,5000,0,0
+DoS_Hulk,0,0,5000,0,0
+DoS_Slowhttptest,0,0,5000,0,0
+DoS_Slowloris,0,0,5000,0,0
+FTP_Patator,0,5000,0,0,0
+PortScan,0,0,0,0,1923
+SSH_Patator,0,3155,0,0,0
+WebAttack_BruteForce,0,0,0,1427,0
+WebAttack_XSS,0,0,0,652,0

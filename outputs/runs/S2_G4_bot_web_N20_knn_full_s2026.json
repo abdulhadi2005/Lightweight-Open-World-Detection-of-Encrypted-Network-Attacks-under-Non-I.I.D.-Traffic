@@ -1,0 +1,113 @@
+[
+ {
+  "setting": "S2",
+  "group": "G4_bot_web",
+  "method": "knn",
+  "seed": 2026,
+  "N": 20,
+  "cfg_hash": "5d9d4395b4",
+  "n_known": 14127,
+  "n_unknown": 500,
+  "far": 0.052948255114320095,
+  "closed_acc": 0.98676293622142,
+  "closed_macro_f1": 0.9818765937313454,
+  "open_macro_f1": 0.8630748544330662,
+  "unk_recall": 0.062,
+  "unk_precision": 0.03979460847240052,
+  "auroc": 0.6579397607418419,
+  "ap": 0.10731999976059706,
+  "tpr_at_5fpr": 0.356,
+  "time_bins": [
+   {
+    "bin": 0,
+    "t_median": 120060.0,
+    "far": 0.059466848940533154,
+    "unk_recall": NaN
+   },
+   {
+    "bin": 1,
+    "t_median": 131580.0,
+    "far": 0.03691045796308954,
+    "unk_recall": NaN
+   },
+   {
+    "bin": 2,
+    "t_median": 208320.0,
+    "far": 0.041695146958304855,
+    "unk_recall": NaN
+   },
+   {
+    "bin": 3,
+    "t_median": 210120.0,
+    "far": 0.04784688995215311,
+    "unk_recall": NaN
+   },
+   {
+    "bin": 4,
+    "t_median": 211860.0,
+    "far": 0.06151742993848257,
+    "unk_recall": NaN
+   },
+   {
+    "bin": 5,
+    "t_median": 213420.0,
+    "far": 0.041695146958304855,
+    "unk_recall": NaN
+   },
+   {
+    "bin": 6,
+    "t_median": 296280.0,
+    "far": 0.05846153846153846,
+    "unk_recall": 0.049079754601226995
+   },
+   {
+    "bin": 7,
+    "t_median": 383760.0,
+    "far": 0.07555555555555556,
+    "unk_recall": 0.06824925816023739
+   },
+   {
+    "bin": 8,
+    "t_median": 399900.0,
+    "far": 0.05198358413132695,
+    "unk_recall": NaN
+   },
+   {
+    "bin": 9,
+    "t_median": 403740.0,
+    "far": 0.060191518467852256,
+    "unk_recall": NaN
+   }
+  ],
+  "far_by_day": {
+   "Monday": 0.0821917808219178,
+   "Tuesday": 0.04425791682563907,
+   "Wednesday": 0.04602211915804495,
+   "Thursday": 0.07020997375328084,
+   "Friday": 0.05727346060769024
+  },
+  "per_class_f1": {
+   "BENIGN": 0.9864580198615709,
+   "DDoS": 0.9964071856287425,
+   "DoS_GoldenEye": 0.9888888888888889,
+   "DoS_Hulk": 0.9884231536926148,
+   "DoS_Slowhttptest": 0.9931918301962355,
+   "DoS_Slowloris": 0.9888089528377298,
+   "FTP_Patator": 0.9951961569255404,
+   "PortScan": 0.9802289281997919,
+   "SSH_Patator": 0.970550576184379,
+   "WebAttack_BruteForce": 0.9306122448979591
+  },
+  "unknown_accepted_as": {
+   "BENIGN": 320,
+   "WebAttack_BruteForce": 149
+  },
+  "unknown_recall_by_family": {
+   "Bot": 0.06824925816023739,
+   "WebAttack_XSS": 0.049079754601226995
+  },
+  "thr_change_mean": 1.0,
+  "params": 990000,
+  "train_time_s": 0.2007427215576172
+ }
+]

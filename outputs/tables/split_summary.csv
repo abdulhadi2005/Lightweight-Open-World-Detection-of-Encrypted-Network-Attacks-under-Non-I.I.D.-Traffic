@@ -1,0 +1,10 @@
+setting,group,unknown,train,val,test_known,test_unknown
+S1,-,-,35103,8776,14627,0
+S2,G1_recon,PortScan,33949,8488,14146,481
+S2,G2_slowDoS,"DoS_Slowloris, DoS_Slowhttptest",29103,7276,12127,2500
+S2,G3_bruteforce,"FTP_Patator, SSH_Patator",30210,7553,12588,2039
+S2,G4_bot_web,"Bot, WebAttack_XSS",33903,8475,14127,500
+S3,G1_recon,PortScan,33949,8488,14146,481
+S3,G2_slowDoS,"DoS_Slowloris, DoS_Slowhttptest",29103,7276,12127,2500
+S3,G3_bruteforce,"FTP_Patator, SSH_Patator",30210,7553,12588,2039
+S3,G4_bot_web,"Bot, WebAttack_XSS",33903,8475,14127,500

@@ -1,0 +1,444 @@
+\documentclass[pdflatex,sn-mathphys-num,iicol]{sn-jnl}
+
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{amsthm}
+\usepackage{xcolor}
+\usepackage{textcomp}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algorithmicx}
+\usepackage{algpseudocode}
+\usepackage{array}
+\usepackage{url}
+\usepackage{stfloats}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\dblfloatpagefraction}{0.8}
+\setcounter{dbltopnumber}{3}\setcounter{topnumber}{3}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\dg}{\textsuperscript{$\dagger$}}
+
+\raggedbottom
+
+\begin{document}
+
+\title[Lightweight open-world detection of encrypted attacks under temporal shift]{A Lightweight Prototype-Based Flow Encoder for Open-World Detection of Encrypted Network Attacks under Temporal Shift}
+
+\author*[1]{\fnm{Abdul} \sur{Hadi}}\email{i242599@nu.edu.pk}
+\author[1]{\fnm{Abdul} \sur{Hannan}}\email{i242056@nu.edu.pk}
+
+\affil*[1]{\orgdiv{FAST School of Computing}, \orgname{National University of Computer and Emerging Sciences}, \orgaddress{\city{Islamabad}, \country{Pakistan}}}
+
+\abstract{Encrypted traffic hides payloads, so intrusion detection must classify flows from metadata such as packet sizes, directions and timing. Most learned detectors assign every flow to a known class, are tested on randomly split data, and need more computation than a CPU-only gateway provides. No reviewed study tests a small model that both classifies known traffic and rejects unknown attack families on later traffic while reporting accuracy and cost together. This paper proposes a 41,024-parameter encoder that combines a two-layer GraphSAGE over packet graphs with a multilayer perceptron over 33 flow statistics. The encoder is trained with distance-based cross-entropy and a prototype loss, and flows whose Mahalanobis distance to every known class exceeds a validation-calibrated threshold are rejected as unknown. On CIC-IDS2017, averaged over four hidden-family groups and five seeds, the model reaches an AUROC of 0.885 for unknown-attack detection. This is 0.209 higher than a re-implemented FG-SAT-style graph model and statistically indistinguishable from Random Forest, Deep SVDD and $k$-nearest neighbours, while the model is about 145 times smaller than the Random Forest and needs 0.016\,ms per flow on a CPU. When the test traffic comes from later in time, its AUROC falls to 0.789 and its false-alarm rate rises from 5.2\% to 18.9\%, and every baseline degrades similarly. A causal adaptive threshold lowers false alarms to 14.6\% but also lowers unknown recall from 0.46 to 0.32. The results show that open-set detection can run at very low cost, and that temporal shift is the main remaining limitation.}
+
+\keywords{Encrypted traffic classification, Open-set recognition, Intrusion detection, Graph neural networks, Prototype learning, Distribution shift}
+
+\maketitle
+
+%======================================================================
+\section{Introduction}\label{sec:intro}
+
+Encryption with TLS 1.3, HTTPS or VPN tunnels hides the payloads that signature-based intrusion detection relies on, so a detector has to judge each flow from metadata such as packet counts, sizes, directions and gaps. Deep models trained on such metadata report high accuracy on public benchmarks \cite{zhan2025eapt,chen2025lgr,chen2025trafficclip}, but three properties limit their use in a real network.
+
+First, most of these models are closed-set classifiers. They assign every flow to one of the classes seen during training, so an attack family that appears after deployment is labelled as benign traffic or as some known attack, and no alarm is raised. Open-world detectors such as Open-Detect \cite{meng2025opendetect}, OC-MAL \cite{meng2025ocmal} and GCLC \cite{gclc2026} add an explicit rejection step, but they are evaluated on randomly split data, where the test traffic comes from the same period as the training traffic. Second, traffic changes over time as applications, devices and user behaviour change. ETooL \cite{lin2025etool} and FG-SAT \cite{cui2024fgsat} study this kind of shift, but neither can reject an unknown attack class. Third, the most accurate models are expensive. ETooL relies on a frozen 7-billion-parameter language model and needs about 3.76\,s per response \cite{lin2025etool}, which rules out inspection at line rate on a CPU-only gateway.
+
+The research gap addressed in this paper is the absence of an evaluation in which a small model both classifies known traffic and rejects unknown attack families on traffic recorded later than its training data, with accuracy and computational cost reported together. Three research questions follow from it:
+\begin{itemize}
+\item RQ1: Can a small flow-graph model with a prototype head reject unknown attacks better than simpler baselines while remaining light enough for a CPU?
+\item RQ2: How much does unknown-attack detection degrade when the test traffic comes from a later time, and does an adaptive threshold reduce the degradation?
+\item RQ3: Which component contributes most to unknown-attack detection: the prototype loss, the timing features or the flow statistics?
+\end{itemize}
+
+The contributions of this paper are as follows.
+\begin{itemize}
+\item A hybrid encoder of 41,024 parameters that combines a GraphSAGE branch over per-flow packet graphs with an MLP over flow statistics, trained with prototype learning and paired with Mahalanobis rejection, so that one model performs closed-set classification and unknown rejection.
+\item An evaluation protocol on CIC-IDS2017 that isolates the effect of time: a random open-set split and a time-ordered open-set split share the same classes, hidden families and proportions, and differ only in ordering. Results are averaged over four pre-defined groups of hidden families and five seeds, and compared with five baselines under one threshold rule using paired significance tests.
+\item A quantitative answer to the three research questions, including CPU cost, four ablations, a causal adaptive threshold and an error analysis of the unknown flows the model accepts.
+\end{itemize}
+
+Sections~\ref{sec:related} and~\ref{sec:method} cover related work and the method, Sections~\ref{sec:setup} to~\ref{sec:ablation} the setup, results, base-paper comparison and ablations, and Sections~\ref{sec:discussion} and~\ref{sec:conclusion} the discussion and conclusion.
+
+%======================================================================
+\section{Related work}\label{sec:related}
+
+\subsection{Closed-set encrypted traffic classification}
+Recent closed-set models differ mainly in how they represent a flow. EAPT \cite{zhan2025eapt} pre-trains a transformer on packet bytes with adversarial training, and TrafficCLIP \cite{chen2025trafficclip} aligns traffic and text encoders with a small adapter. LGR-CE \cite{chen2025lgr} fuses header and payload features with GraphSAGE, and graph sketches \cite{sketch2025ijcnn} summarise the time series of a flow as a graph. All of these models assume that every test flow belongs to a known class and that training and test traffic come from the same distribution.
+
+\subsection{Open-world and unknown-attack detection}
+Open-Detect \cite{meng2025opendetect} converts the first eight packets of a flow into a $32\times32$ image, encodes it with a conditional variational autoencoder built on ResNet18, and pulls each class towards a Gaussian prototype. A flow whose latent distance to every prototype exceeds a threshold that keeps 95\% of validation flows is rejected. It reports 99.28\% closed-world accuracy and 85.94\% to 98.20\% open-world accuracy, but it uses a heavy image encoder, discards inter-packet timing and assumes a stationary distribution. OC-MAL \cite{meng2025ocmal} combines an autoencoder with Deep SVDD \cite{ruff2018deep}, GCLC \cite{gclc2026} adds contrastive learning, Mahalanobis scoring and clustering to a graph encoder, and CBR \cite{zion2026cbr} replaces retraining with nearest-neighbour retrieval and an out-of-distribution check. All four are evaluated on randomly split data.
+
+\subsection{Distribution shift in traffic classification}
+ETooL \cite{lin2025etool} builds a traffic relation graph from bursts of packets and aligns it with a frozen Vicuna-7B language model. It reports an out-of-distribution F1 of 74.88\% on APP53, 18.17 points above the next baseline, at the cost of large GPU memory and multi-second latency. FG-SAT \cite{cui2024fgsat} represents up to 20 packets as graph nodes, keeps only features that are stable across environments, and classifies with a GraphSAGE block followed by two graph attention layers \cite{velickovic2018gat}. It reaches 89.79\% accuracy under environment shift with about 43,000 parameters, but leaves the detection of unknown classes to future work. HCA-Net \cite{li2025hca} handles new classes through class-incremental learning, which requires labelled samples of each new class.
+
+\subsection{Out-of-distribution scoring}
+The detectors above draw on general out-of-distribution methods. Maximum softmax probability (MSP) \cite{hendrycks2017msp} is the standard baseline. Mahalanobis distance to class-conditional Gaussians with a shared covariance \cite{lee2018mahalanobis} and distance to the $k$-th nearest training neighbour \cite{sun2022knn} usually separate unknown inputs better. Convolutional prototype learning \cite{yang2018cpl} trains the classifier with distances to learnable prototypes, which produces compact class clusters that suit distance-based rejection.
+
+Table~\ref{tab:related} summarises the reviewed studies. None of them combines unknown rejection, a test on later traffic and a model small enough for a CPU, which is the combination studied here.
+
+\begin{table*}[!t]
+\caption{Summary of key related studies. A check mark means the property is part of the reported evaluation.}\label{tab:related}
+\footnotesize
+\begin{tabular}{@{}L{0.14\textwidth}cL{0.37\textwidth}ccc@{}}
+\toprule
+Study & Year & Representation and model & Unknown rejection & Shift test & Light model \\
+\midrule
+EAPT \cite{zhan2025eapt} & 2025 & Byte sequence, adversarial pre-trained transformer & -- & -- & -- \\
+LGR-CE \cite{chen2025lgr} & 2025 & Packet graph, GraphSAGE & -- & -- & \checkmark \\
+TrafficCLIP \cite{chen2025trafficclip} & 2025 & Traffic and text encoders with adapter & -- & -- & \checkmark \\
+HCA-Net \cite{li2025hca} & 2025 & Light CNN, class-incremental learning & -- & partial & \checkmark \\
+Open-Detect \cite{meng2025opendetect} & 2025 & Packet image, CVAE with Gaussian prototypes & \checkmark & -- & -- \\
+OC-MAL \cite{meng2025ocmal} & 2025 & Autoencoder and Deep SVDD & \checkmark & -- & -- \\
+GCLC \cite{gclc2026} & 2026 & Graph encoder, contrastive learning, clustering & \checkmark & -- & -- \\
+CBR \cite{zion2026cbr} & 2026 & Retrieval with out-of-distribution check & partial & partial & \checkmark \\
+ETooL \cite{lin2025etool} & 2025 & Burst graph aligned with a frozen LLM & -- & \checkmark & -- \\
+FG-SAT \cite{cui2024fgsat} & 2024 & Packet graph, GraphSAGE and GAT & -- & \checkmark & \checkmark \\
+This work & 2026 & Packet graph and flow statistics, prototype learning, Mahalanobis & \checkmark & \checkmark & \checkmark \\
+\botrule
+\end{tabular}
+\end{table*}
+
+%======================================================================
+\section{Proposed methodology}\label{sec:method}
+
+\subsection{Problem formulation}
+Let $\mathcal{Y}_k=\{1,\dots,K\}$ be the set of known classes, which includes benign traffic. A training set $\mathcal{D}=\{(x_i,y_i)\}$ contains flows $x_i$ with labels $y_i\in\mathcal{Y}_k$. At test time a flow may belong to a known class or to an unknown attack family that never appears in $\mathcal{D}$. The task is to learn a function $f$ that maps a flow to $\mathcal{Y}_k\cup\{\textsc{unknown}\}$, so that known flows receive their correct label and unknown flows are rejected, while the cost of $f$ stays low enough for a CPU.
+
+\subsection{Overall architecture}
+Figure~\ref{fig:arch} shows the method. Two small branches encode a packet graph and a statistics vector of each flow, and their outputs are fused into an embedding $z\in\mathbb{R}^{d}$ with $d=64$. Training pulls $z$ towards a prototype of its class, and at inference the distance from $z$ to the nearest class mean decides between acceptance and rejection.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.82\textwidth]{fig/architecture.png}
+\caption{Architecture of the proposed method. The upper path is used during training and the lower path at inference.}\label{fig:arch}
+\end{figure*}
+
+\subsection{Flow representation}
+The packet graph $G=(V,E)$ of a flow has one node for each of its first $N$ packets, with $N=20$. Node $v$ carries the feature vector $h_v^{(0)}=[\delta_v,\ s_v/1500,\ \log(1+\tau_v)/\log(1+10^8),\ \phi]$, where $\delta_v\in\{0,1\}$ is the direction, $s_v$ the packet size in bytes, $\tau_v$ the gap to the previous packet in microseconds, and $\phi$ the share of packets in the flow that carry the FIN, SYN, RST, PSH or URG flag. Undirected edges join consecutive packets and link each packet to the next packet travelling in the opposite direction, which approximates a request and its response. The second input is a vector $u\in\mathbb{R}^{33}$ of flow statistics produced by CICFlowMeter \cite{lashkari2017cicflowmeter}, including duration, packet and byte counts per direction, packet-length and inter-arrival statistics, flag counts and rates. Each statistic is transformed with $\operatorname{sign}(u)\log(1+|u|)$ and standardised with a scaler fitted on training data only.
+
+\subsection{Encoder}
+The graph branch is a two-layer GraphSAGE \cite{hamilton2017graphsage} with mean aggregation:
+\begin{equation}
+\begin{aligned}
+\bar{h}_v^{(l)}&=\frac{1}{|\mathcal{N}(v)|}\sum_{w\in\mathcal{N}(v)}h_w^{(l)},\\
+\tilde{h}_v^{(l+1)}&=\sigma\big(W^{(l)}[\,h_v^{(l)}\,\|\,\bar{h}_v^{(l)}\,]\big),
+\end{aligned}
+\end{equation}
+and $h_v^{(l+1)}=\tilde{h}_v^{(l+1)}/\|\tilde{h}_v^{(l+1)}\|_2$,
+where $\mathcal{N}(v)$ is the set of neighbours of $v$, $\|$ denotes concatenation, $W^{(l)}$ is a weight matrix and $\sigma$ is the ReLU function. Mean pooling over the nodes gives $g\in\mathbb{R}^{64}$. The statistics branch is a two-layer MLP with batch normalisation and dropout 0.1 that maps $u$ to $s\in\mathbb{R}^{64}$. A fusion MLP with 128 hidden units maps $[g\,\|\,s]$ to the embedding $z$.
+
+\subsection{Training objective}
+Each known class $k$ has a learnable prototype $\mu_k\in\mathbb{R}^{d}$. The logit of class $k$ is the negative squared distance $\ell_k(z)=-\|z-\mu_k\|_2^2$, and the training loss is
+\begin{equation}
+\mathcal{L}=-\omega_y\log\frac{\exp(\ell_y(z))}{\sum_{j=1}^{K}\exp(\ell_j(z))}+\lambda\|z-\mu_y\|_2^2 ,
+\end{equation}
+where $\omega_k$ is a class weight proportional to $n_k^{-1/2}$ for a class with $n_k$ training flows, and $\lambda=0.05$. The first term, distance-based cross-entropy \cite{yang2018cpl}, moves a flow away from the prototypes of other classes. The second term, the prototype loss, pulls it towards its own prototype, so each class forms a compact cluster, which is the compactness and separation principle used by Open-Detect \cite{meng2025opendetect}.
+
+\subsection{Unknown rejection}
+After training, the class means $m_k$ and a single covariance matrix $\Sigma$ are estimated from the training embeddings, with Ledoit-Wolf shrinkage \cite{ledoit2004shrinkage}. The unknown score of a flow is its Mahalanobis distance to the nearest class mean \cite{lee2018mahalanobis},
+\begin{equation}
+\begin{aligned}
+d_k(x)&=\sqrt{(z-m_k)^{\top}\Sigma^{-1}(z-m_k)},\\
+s(x)&=\min_{k}d_k(x),
+\end{aligned}
+\end{equation}
+and $\hat{k}=\arg\min_k d_k(x)$ is the nearest class. For each class, the threshold $\theta_k$ is the 95th percentile of $s(x)$ over validation flows of class $k$, so that 95\% of known validation traffic is accepted. The prediction is
+\begin{equation}
+f(x)=\begin{cases}\hat{k} & \text{if } s(x)\le\theta_{\hat{k}},\\ \textsc{unknown} & \text{otherwise.}\end{cases}
+\end{equation}
+Only classes present in the training data have a mean, so a hidden family can only be accepted by being mistaken for a known class.
+
+\subsection{Causal adaptive threshold}
+To study RQ2, the thresholds can also follow the test stream. Test flows are processed in time order in chunks of 256. Each chunk is first classified with the current thresholds $\theta_k$. After that, every class threshold is updated as
+\begin{equation}
+\theta_k\leftarrow\operatorname{clip}\big((1-\alpha)\theta_k+\alpha\,q_{0.95}(\mathcal{W}_k)\big),
+\end{equation}
+where the clip keeps $\theta_k$ between $0.75\,\theta_k^{0}$ and $1.5\,\theta_k^{0}$, $\theta_k^{0}$ is the calibrated threshold, $\alpha=0.2$, and $\mathcal{W}_k$ holds the last 1,000 scores assigned to class $k$ that are below $1.5\,\theta_k^{0}$. No labels are used, and each decision depends only on earlier flows. Algorithm~\ref{alg:method} summarises training and inference.
+
+\begin{algorithm}[t]
+\caption{Training and open-set inference of the proposed method}\label{alg:method}
+\begin{algorithmic}[1]
+\Require training set $\mathcal{D}$, validation set $\mathcal{V}$, test stream $\mathcal{T}$ in time order
+\State Build the packet graph $G$ and statistics vector $u$ for every flow
+\For{each epoch, until validation macro-F1 stops improving}
+  \For{each mini-batch $\{(x_i,y_i)\}$ of $\mathcal{D}$}
+    \State $z_i\gets \text{Encoder}(G_i,u_i)$; \ $\ell_k(z_i)\gets-\|z_i-\mu_k\|_2^2$
+    \State Update encoder and prototypes by gradient descent on $\mathcal{L}$ (Eq.~2)
+  \EndFor
+\EndFor
+\State Estimate $m_k$ and shared $\Sigma$ (Ledoit-Wolf) from the training embeddings
+\State $\theta_k^{0}\gets$ 95th percentile of $s(x)$ over $\{x\in\mathcal{V}: y=k\}$ for each $k$
+\For{each chunk $C$ of $\mathcal{T}$}
+  \State Predict $f(x)$ for every $x\in C$ with the current $\theta_k$ (Eq.~4)
+  \If{adaptive threshold enabled}
+    \State Update every $\theta_k$ with the scores of $C$ (Eq.~5)
+  \EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Changes from the Phase 2 design}
+Three changes were made to the design of the methodology phase. Packet sequences are simulated from flow statistics (Section~\ref{sec:data}), because CIC-IDS2017 releases flow records without packets and the full captures (about 50\,GB) exceeded the available resources. Each class is split by time instead of by capture day (Section~\ref{sec:splits}), because every attack family occurs on a single day. A $k$-NN baseline and a same-encoder softmax baseline were added, and five seeds were used instead of three.
+
+%======================================================================
+\section{Experimental setup}\label{sec:setup}
+
+\subsection{Dataset and preprocessing}\label{sec:data}
+CIC-IDS2017 \cite{sharafaldin2018cicids} was recorded over five working days in July 2017 and contains benign background traffic and scheduled attacks. The GeneratedLabelledFlows release is used because it keeps a timestamp for each flow. The files omit AM and PM and the capture ran from about 09:00 to 17:00, so hours 1 to 7 are read as afternoon hours. Preprocessing removed 2,867 rows with missing or infinite values and 250,022 exact duplicate flows; CIC-IDS2017 is known to contain many repeated records \cite{engelen2021troubleshooting}, and duplicates would place identical flows in both training and test data. Heartbleed (11 flows), SQL injection (21) and Infiltration (36) were dropped because fewer than 100 flows cannot support reliable thresholds after splitting. Benign traffic was capped at 20,000 flows and each attack class at 5,000 by random sampling with a fixed seed, which leaves 58,506 flows in 12 classes. IP addresses, ports, protocol numbers and TCP initial-window sizes are excluded from the features, since a model can use them to recognise the attacking host instead of the attack behaviour.
+
+The released CSVs do not contain individual packets. Each packet graph is therefore simulated from its own flow: the first packet is forward, later directions are drawn from the flow's forward share, and sizes and gaps are drawn from Gamma distributions that match the per-direction mean and standard deviation and are clipped to the observed minimum and maximum. The median flow has 7 packets, 84\% of flows have at most 20 packets and 94\% at most 50, so $N=20$ covers most flows in full and $N=50$ is tested as an alternative.
+
+\subsection{Experimental settings and splits}\label{sec:splits}
+Every class is split into 60\% training, 15\% validation and 25\% test data. The split is fixed and shared by all methods and seeds.
+\begin{itemize}
+\item S1 (closed set): random order within each class; all 12 classes are known.
+\item S2 (open set, random split): the same split, with the families of one unknown group removed from training and validation. Their test portion forms the unknown test set.
+\item S3 (open set, time-ordered split): as S2, but each class is ordered by timestamp, so the earliest 60\% of its flows are used for training and the latest 25\% for testing. Benign traffic, which spans the whole week, is trained on Monday to Thursday and tested on Friday.
+\end{itemize}
+Since S2 and S3 share classes, hidden families and proportions, their difference measures the effect of time alone. Four unknown groups were fixed by attack category before any experiment: G1 reconnaissance (PortScan), G2 slow denial of service (Slowloris, Slowhttptest), G3 brute force (FTP-Patator, SSH-Patator) and G4 bot and web attacks (Bot, XSS). Depending on the group, S2 and S3 contain 29,103 to 33,949 training flows, 12,127 to 14,146 known test flows and 481 to 2,500 unknown test flows.
+
+\subsection{Baselines}
+All baselines use the same splits and inputs and the same rule: a per-class threshold that accepts 95\% of that class's validation flows. Random Forest \cite{breiman2001rf} (100 trees) uses the flow statistics, scored by one minus the maximum class probability. The FG-SAT-style model\dg{} re-implements the GraphSAT architecture of FG-SAT \cite{cui2024fgsat}, a GraphSAGE layer and two GAT layers on the packet graph only, with an MSP score. Deep SVDD \cite{ruff2018deep} fits a bias-free hypersphere around all known traffic; it has no class outputs, so only its detection metrics are reported. The $k$-NN baseline follows the retrieval idea of CBR \cite{zion2026cbr} and scores a flow by its distance to the 10th nearest training flow \cite{sun2022knn}. The same-encoder baseline trains the proposed encoder with softmax cross-entropy and an MSP score \cite{hendrycks2017msp}, which isolates the prototype head.
+
+\subsection{Evaluation metrics}
+Unknown flows form the positive class. Closed-set accuracy and macro-F1 are computed on known test flows before rejection. Unknown recall and the false-alarm rate (FAR, the share of known flows rejected) are measured at the calibrated thresholds. AUROC and the true-positive rate at a 5\% false-positive rate (TPR@5\%FPR) measure the unknown score without a threshold, and the latter compares all methods at one operating point. Open-set macro-F1 is computed over the $K$ known classes plus \textsc{unknown}. Cost is given as parameters, model size, CPU latency per flow and inference memory. Results are means over all (group, seed) runs, with the standard deviation across seeds of the group-averaged value, and methods are compared with the Wilcoxon signed-rank test \cite{wilcoxon1945} on runs paired by group and seed ($n=20$; $n=12$ for ablations).
+
+\subsection{Implementation details}
+The models were implemented in Python 3.13 with PyTorch 2.11 \cite{paszke2019pytorch} and scikit-learn \cite{pedregosa2011sklearn}, and trained on one NVIDIA Tesla T4 GPU on Kaggle. Training used AdamW with learning rate $2\times10^{-3}$, weight decay $10^{-4}$, batch size 512, gradient clipping at 5 and up to 40 epochs, with early stopping on validation macro-F1 (patience 6); the proposed model stopped after 17.8 epochs on average. The seeds were 42, 123, 2025, 2026 and 3407 (the first three for ablations and $N=50$), and splitting, sampling and graph simulation used seed 0. No hyper-parameter was tuned on test data. The 361 runs took 42 minutes, and cost was measured on the two-thread Kaggle CPU.
+
+%======================================================================
+\section{Results and analysis}\label{sec:results}
+
+\subsection{Closed-set classification}
+On S1 the proposed model reaches an accuracy of $0.962\pm0.002$ and a macro-F1 of $0.877\pm0.002$. Random Forest ($0.978$, $0.913$), $k$-NN ($0.973$, $0.914$) and the softmax head ($0.968$, $0.894$) are slightly better, and the graph-only FG-SAT-style model is clearly worse ($0.820$, $0.733$). Almost the whole gap comes from two web attacks, brute force (F1 0.22) and XSS (0.47), which flow statistics barely separate for any method (Random Forest: 0.71 and 0.36); every other class reaches an F1 of at least 0.96.
+
+\subsection{Unknown-attack detection}
+Table~\ref{tab:main} and Figure~\ref{fig:main} give the main results. On S2, $k$-NN (0.896), Deep SVDD (0.888), Random Forest (0.887) and the proposed model (0.885) reach almost the same AUROC. With a softmax head, the same encoder reaches a TPR@5\%FPR of only 0.155 against 0.571, so the prototype head raises unknown recall at a fixed false-alarm rate by a factor of 3.7. The FG-SAT-style model is the weakest (AUROC 0.676), since its simulated graphs carry less information than the flow statistics.
+
+\begin{table*}[!t]
+\caption{Open-set results averaged over four unknown groups and five seeds (20 runs per row). The adaptive threshold does not change threshold-free metrics.}\label{tab:main}
+\footnotesize
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Method & AUROC & TPR@5\%FPR & Unknown recall & FAR & Open-set F1 \\
+\midrule
+\multicolumn{6}{l}{\textit{S2: open set, random split}} \\
+Proposed (fixed threshold) & 0.885 $\pm$ 0.010 & 0.571 $\pm$ 0.086 & 0.501 $\pm$ 0.043 & 0.052 $\pm$ 0.001 & 0.816 $\pm$ 0.005 \\
+Proposed (adaptive threshold) & = fixed & = fixed & 0.399 $\pm$ 0.025 & 0.053 $\pm$ 0.001 & 0.807 $\pm$ 0.002 \\
+Same encoder + softmax (MSP) & 0.817 $\pm$ 0.018 & 0.155 $\pm$ 0.033 & 0.335 $\pm$ 0.064 & 0.049 $\pm$ 0.000 & 0.828 $\pm$ 0.005 \\
+FG-SAT-style GraphSAT$^{\dagger}$ & 0.676 $\pm$ 0.017 & 0.232 $\pm$ 0.030 & 0.243 $\pm$ 0.026 & 0.049 $\pm$ 0.002 & 0.682 $\pm$ 0.003 \\
+Deep SVDD & 0.888 $\pm$ 0.015 & 0.659 $\pm$ 0.078 & 0.672 $\pm$ 0.074 & 0.054 $\pm$ 0.001 & -- \\
+$k$-NN (CBR-style) & 0.896 $\pm$ 0.001 & 0.819 $\pm$ 0.002 & 0.539 $\pm$ 0.011 & 0.054 $\pm$ 0.000 & 0.856 $\pm$ 0.001 \\
+Random Forest & 0.887 $\pm$ 0.003 & 0.543 $\pm$ 0.048 & 0.720 $\pm$ 0.050 & 0.050 $\pm$ 0.001 & 0.873 $\pm$ 0.004 \\
+\midrule
+\multicolumn{6}{l}{\textit{S3: open set, time-ordered split}} \\
+Proposed (fixed threshold) & 0.789 $\pm$ 0.019 & 0.051 $\pm$ 0.043 & 0.463 $\pm$ 0.139 & 0.189 $\pm$ 0.010 & 0.659 $\pm$ 0.008 \\
+Proposed (adaptive threshold) & = fixed & = fixed & 0.322 $\pm$ 0.081 & 0.146 $\pm$ 0.009 & 0.661 $\pm$ 0.007 \\
+Same encoder + softmax (MSP) & 0.728 $\pm$ 0.042 & 0.189 $\pm$ 0.079 & 0.388 $\pm$ 0.072 & 0.114 $\pm$ 0.003 & 0.689 $\pm$ 0.003 \\
+FG-SAT-style GraphSAT$^{\dagger}$ & 0.655 $\pm$ 0.018 & 0.141 $\pm$ 0.055 & 0.235 $\pm$ 0.052 & 0.097 $\pm$ 0.002 & 0.575 $\pm$ 0.007 \\
+Deep SVDD & 0.823 $\pm$ 0.012 & 0.131 $\pm$ 0.037 & 0.654 $\pm$ 0.067 & 0.154 $\pm$ 0.007 & -- \\
+$k$-NN (CBR-style) & 0.820 $\pm$ 0.000 & 0.011 $\pm$ 0.000 & 0.614 $\pm$ 0.001 & 0.209 $\pm$ 0.001 & 0.687 $\pm$ 0.001 \\
+Random Forest & 0.807 $\pm$ 0.018 & 0.115 $\pm$ 0.022 & 0.663 $\pm$ 0.064 & 0.191 $\pm$ 0.003 & 0.719 $\pm$ 0.003 \\
+\botrule
+\end{tabular}
+\footnotetext{\dg Re-implemented on our inputs.}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.9\textwidth]{fig/main_results.png}
+\caption{AUROC, TPR@5\%FPR and open-set macro-F1 of all methods on S2 and S3. Error bars show the standard deviation across seeds.}\label{fig:main}
+\end{figure*}
+
+In Table~\ref{tab:sig}, the proposed model is significantly better on S2 than the FG-SAT-style model on both metrics and than the softmax head on TPR@5\%FPR. Its AUROC differs from Deep SVDD, $k$-NN and Random Forest by at most 0.011 ($p\ge0.26$), $k$-NN has a significantly higher TPR@5\%FPR, and on S3 Deep SVDD and $k$-NN have a significantly higher AUROC.
+
+\begin{table*}[!t]
+\caption{Paired differences between the proposed model and each baseline (proposed minus baseline), with Wilcoxon $p$-values in parentheses ($n=20$).}\label{tab:sig}
+\footnotesize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \multicolumn{2}{c}{S2} & \multicolumn{2}{c}{S3} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Baseline & $\Delta$AUROC & $\Delta$TPR@5\%FPR & $\Delta$AUROC & $\Delta$TPR@5\%FPR \\
+\midrule
+Same encoder + softmax (MSP) & $+$0.069 (0.076) & $+$0.416 ($<$0.001) & $+$0.060 (0.245) & $-$0.138 (0.009) \\
+FG-SAT-style GraphSAT$^{\dagger}$ & $+$0.209 ($<$0.001) & $+$0.339 ($<$0.001) & $+$0.134 (0.005) & $-$0.090 (0.012) \\
+Deep SVDD & $-$0.003 (0.571) & $-$0.088 (0.083) & $-$0.034 (0.002) & $-$0.081 (0.039) \\
+$k$-NN (CBR-style) & $-$0.011 (0.261) & $-$0.249 (0.001) & $-$0.031 (0.024) & $+$0.040 (0.110) \\
+Random Forest & $-$0.003 (0.784) & $+$0.028 (0.622) & $-$0.019 (0.090) & $-$0.064 (0.004) \\
+\botrule
+\end{tabular}
+\end{table*}
+
+
+Difficulty depends strongly on the hidden family. For the proposed model on S2, slow DoS (AUROC 0.973) and PortScan (0.957) are easy, brute force (0.894) is harder and bot plus XSS (0.715) is hardest. In G4 the softmax head beats every distance-based method (0.857), so a single hand-picked unknown set can favour or penalise a method by chance. Figure~\ref{fig:tsne} gives a qualitative example: in the embedding space of the proposed model, unknown PortScan flows form their own region away from all known classes.
+
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig/tsne_s2.png}
+\caption{t-SNE \cite{vandermaaten2008tsne} projection of the proposed model's test embeddings on S2, group G1. Red crosses are unknown PortScan flows.}\label{fig:tsne}
+\end{figure}
+
+\subsection{Effect of temporal shift}
+On the time-ordered split, the AUROC of the proposed model falls from 0.885 to 0.789, its FAR rises from 0.052 to 0.189 (both $p<0.001$) and TPR@5\%FPR falls from 0.571 to 0.051. Every method drops by 0.065 to 0.096 AUROC, apart from the already weak FG-SAT-style model ($-0.022$). The false alarms concentrate on the days furthest from the training data: 0.188 on Wednesday and 0.220 on Friday, against 0.050 and 0.061 under the random split.
+
+
+Figure~\ref{fig:bins} evaluates the causal adaptive threshold over the time-ordered stream. On S3 it lowers the FAR from 0.189 to 0.146, but the wider thresholds also accept more unknown flows, so unknown recall falls from 0.463 to 0.322 (both $p<0.001$) and open-set macro-F1 does not change significantly. Without labels, the update cannot tell drifting known traffic from new attacks.
+
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.75\textwidth]{fig/rq2_time_bins.png}
+\caption{False-alarm rate and unknown recall over ten equal-size, time-ordered bins of the test stream, for the fixed and the adaptive threshold.}\label{fig:bins}
+\end{figure*}
+
+\subsection{Computational cost}
+Table~\ref{tab:cost} lists the cost of each model on the CPU. The proposed model has 41,024 parameters (0.165\,MB) and needs 0.016\,ms per flow at batch size 256, about 64,000 flows per second on two threads, or 1.07\,ms for a single flow. Among the methods with the highest AUROC, it is the cheapest: Random Forest is about 145 times larger and twice as slow per flow, and $k$-NN stores 990,000 values, is 4.7 times slower and needs 29\,MB of working memory per batch. Deep SVDD has a similar size and speed but cannot classify known attacks. Increasing the packet limit from $N=20$ to $N=50$ changed no metric by more than 0.009, so $N=20$ is kept.
+
+\begin{table*}[!t]
+\caption{Computational cost on CPU (two threads), measured on S2 with the first group and seed.}\label{tab:cost}
+\footnotesize
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Model & Parameters & Size (MB) & ms/flow (batch 256) & ms/flow (batch 1) & Memory (MB) \\
+\midrule
+Proposed & 41{,}024 & 0.165 & 0.0157 & 1.07 & 3.44 \\
+Same encoder + softmax & 41{,}035 & 0.165 & 0.0150 & 0.98 & 3.45 \\
+FG-SAT-style GraphSAT$^{\dagger}$ & 13{,}899 & 0.057 & 0.0176 & 0.94 & 3.95 \\
+Deep SVDD & 39{,}488 & 0.154 & 0.0180 & 0.80 & 3.25 \\
+Random Forest$^{a}$ & 165{,}078 & 23.969 & 0.0307 & 5.30 & -- \\
+$k$-NN (CBR-style)$^{b}$ & 990{,}000 & 3.777 & 0.0737 & 1.66 & 29.30 \\
+\botrule
+\end{tabular}
+\footnotetext{\dg Re-implemented on our inputs. $^{a}$Number of tree nodes. $^{b}$Stored reference values; memory is the distance matrix for 256 flows.}
+\end{table*}
+
+%======================================================================
+\section{Comparison with base papers and the state of the art}\label{sec:base}
+
+The design of this work builds on three base papers: Open-Detect \cite{meng2025opendetect}, which supplies the prototype-based rejection; FG-SAT \cite{cui2024fgsat}, which supplies the lightweight packet graph; and ETooL \cite{lin2025etool}, which motivates the evaluation under non-i.i.d.\ traffic. Table~\ref{tab:basesummary} summarises them.
+
+\begin{table*}[!t]
+\caption{Summary of the base papers.}\label{tab:basesummary}
+\scriptsize
+\begin{tabular}{@{}L{0.095\textwidth}L{0.10\textwidth}L{0.18\textwidth}L{0.095\textwidth}L{0.085\textwidth}L{0.145\textwidth}L{0.125\textwidth}@{}}
+\toprule
+Base paper & Problem & Method & Dataset & Metrics & Reported result & Key limitation \\
+\midrule
+Open-Detect, Meng et al.\ (2025) \cite{meng2025opendetect} & Detect unknown encrypted attacks & First 8 packets as an image; ResNet18 CVAE with Gaussian prototypes; distance threshold & USTC-TFC2016, Malicious TLS & Accuracy, F1, AUROC, time & 99.28\% closed-world; 85.94\% to 98.20\% open-world accuracy; 1.13\,ms per flow & Assumes stationary data; drops timing; heavy GPU training \\
+\addlinespace
+ETooL, Lin et al.\ (2025) \cite{lin2025etool} & Classify under time, version and device shift & Burst graph aligned with frozen Vicuna-7B; instruction tuning & APP53, ISCX-Botnet, ISCX-VPN, NETD & Macro-F1, latency, memory & 74.88\% O.O.D.\ F1 on APP53 (+18.17) & About 3.76\,s per response; no unknown rejection \\
+\addlinespace
+FG-SAT, Cui et al.\ (2024) \cite{cui2024fgsat} & Classify under environment shift at low cost & Packet graph (20 nodes); GraphSAGE and 2 GAT layers; stable-feature selection & CIC-IoT2023, APP-SHIFTS & Precision, recall, F1, accuracy, time & 85.08\% attack accuracy; 89.79\% under shift; about 43k parameters & Unknown classes left to future work \\
+\botrule
+\end{tabular}
+\end{table*}
+
+\subsection{Quantitative comparison}
+Table~\ref{tab:basequant} places the results of this work next to those of the base papers. Only the FG-SAT-style model was re-implemented and run on the same data, splits and threshold rule; the other figures are taken from the original papers and are marked with an asterisk.
+
+\begin{table*}[!t]
+\caption{Quantitative comparison with the base papers. Values marked * are reported in the original papers on their own datasets and hardware; \dg{} marks the re-implementation run on our data.}\label{tab:basequant}
+\scriptsize
+\begin{tabular}{@{}L{0.14\textwidth}L{0.19\textwidth}L{0.30\textwidth}L{0.11\textwidth}L{0.13\textwidth}@{}}
+\toprule
+Method & Data and setting & Detection result & Parameters & Latency \\
+\midrule
+Open-Detect* \cite{meng2025opendetect} & USTC-TFC2016, Malicious TLS; random open-world splits & 85.94\% to 98.20\% open-world accuracy & ResNet18 CVAE & 1.13\,ms per flow \\
+ETooL* \cite{lin2025etool} & APP53 O.O.D. & 74.88\% macro-F1 (no unknown rejection) & 7B (frozen LLM) & 3.76\,s per response \\
+FG-SAT* \cite{cui2024fgsat} & CIC-IoT2023, APP-SHIFTS & 85.08\% attack accuracy; 89.79\% under shift (closed set) & about 43k & 4.82\,ms per 100 flows \\
+FG-SAT-style\dg & CIC-IDS2017, S2 / S3 & AUROC 0.676 / 0.655; TPR@5\%FPR 0.232 / 0.141 & 13,899 & 0.018\,ms per flow (CPU) \\
+Proposed & CIC-IDS2017, S2 / S3 & AUROC 0.885 / 0.789; TPR@5\%FPR 0.571 / 0.051 & 41,024 & 0.016\,ms per flow (CPU) \\
+\botrule
+\end{tabular}
+\end{table*}
+
+\subsection{Methodological comparison}
+Compared with Open-Detect, the proposed method replaces the packet image and ResNet18 autoencoder with a packet graph and flow statistics encoded by 41,024 parameters, keeps inter-packet gaps, uses a Mahalanobis distance with a shared covariance, and is evaluated on later traffic. Compared with FG-SAT, it keeps the small packet graph and adds a statistics branch and a prototype head, which turn a closed-set classifier into one that rejects unknown classes. Compared with ETooL, it studies temporal shift without a language model, at millisecond instead of multi-second latency, and adds unknown rejection.
+
+\subsection{Improvement analysis}
+On the same data, the proposed model improves on the FG-SAT-style re-implementation by $+0.209$ AUROC on S2 ($+30.9\%$ relative), $+0.339$ TPR@5\%FPR ($+146\%$) and $+0.134$ open-set macro-F1 ($+19.7\%$), and by $+0.134$ AUROC on S3 ($+20.5\%$). On S3, however, the FG-SAT-style model has the higher TPR@5\%FPR (0.141 against 0.051, $p=0.012$), because the ranking of the proposed model degrades at very low false-alarm rates once known traffic drifts. The ablations (Section~\ref{sec:ablation}) locate the gain: removing the flow statistics costs 0.164 AUROC, close to the gap between the two models, and the prototype loss adds 0.027. Against the reported cost figures, the proposed model has about 5\% fewer parameters than FG-SAT, its single-flow CPU latency (1.07\,ms) is close to the 1.13\,ms per flow reported for Open-Detect, and it is about 3,500 times faster than ETooL per response; these ratios are indicative only, since the hardware differs.
+
+\subsection{Fairness and limitations of the comparison}
+A direct numerical ranking against the base papers is not possible: they use other datasets, mostly random splits, other metrics such as open-world accuracy, real packets instead of simulated graphs, and other hardware. The simulated graphs also handicap any graph-only method here, including the FG-SAT-style re-implementation. On CIC-IDS2017 the proposed model does not outperform Random Forest, Deep SVDD or $k$-NN in AUROC and trails Deep SVDD and $k$-NN on the time-ordered split; its advantage over them is lower cost and classification combined with rejection.
+
+%======================================================================
+\section{Ablation study}\label{sec:ablation}
+
+Each component was removed and the model was retrained from scratch on S2 and S3 for all four groups and the first three seeds. Removing the prototype loss means training the encoder with softmax cross-entropy while keeping the same Mahalanobis rejection, which isolates the training objective. Removing the timing feature sets the gap feature of every node to zero. The remaining two variants use only the graph branch or only the statistics branch. Table~\ref{tab:abl} and Figure~\ref{fig:abl} report the results.
+
+\begin{table*}[!t]
+\caption{Ablation results (mean $\pm$ standard deviation; $\Delta$ is the AUROC of the variant minus that of the full model; Wilcoxon $p$, $n=12$).}\label{tab:abl}
+\footnotesize
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Setting & Variant & AUROC & TPR@5\%FPR & Open-set F1 & $\Delta$AUROC & $p$ \\
+\midrule
+S2 & Full model & 0.892 $\pm$ 0.002 & 0.610 $\pm$ 0.005 & 0.815 $\pm$ 0.004 & -- & -- \\
+S2 & w/o prototype loss & 0.865 $\pm$ 0.010 & 0.515 $\pm$ 0.096 & 0.810 $\pm$ 0.003 & $-$0.027 & 0.042 \\
+S2 & w/o timing feature & 0.889 $\pm$ 0.009 & 0.648 $\pm$ 0.127 & 0.821 $\pm$ 0.007 & $-$0.003 & 0.791 \\
+S2 & w/o flow statistics & 0.728 $\pm$ 0.003 & 0.240 $\pm$ 0.018 & 0.718 $\pm$ 0.005 & $-$0.164 & 0.012 \\
+S2 & w/o packet graph & 0.879 $\pm$ 0.007 & 0.531 $\pm$ 0.074 & 0.811 $\pm$ 0.007 & $-$0.013 & 0.092 \\
+\midrule
+S3 & Full model & 0.791 $\pm$ 0.024 & 0.066 $\pm$ 0.047 & 0.657 $\pm$ 0.008 & -- & -- \\
+S3 & w/o prototype loss & 0.785 $\pm$ 0.010 & 0.046 $\pm$ 0.032 & 0.664 $\pm$ 0.005 & $-$0.006 & 0.677 \\
+S3 & w/o timing feature & 0.788 $\pm$ 0.013 & 0.090 $\pm$ 0.110 & 0.660 $\pm$ 0.003 & $-$0.003 & 0.850 \\
+S3 & w/o flow statistics & 0.689 $\pm$ 0.003 & 0.144 $\pm$ 0.031 & 0.612 $\pm$ 0.001 & $-$0.103 & 0.092 \\
+S3 & w/o packet graph & 0.780 $\pm$ 0.015 & 0.071 $\pm$ 0.013 & 0.661 $\pm$ 0.002 & $-$0.011 & 0.791 \\
+\botrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.72\textwidth]{fig/ablations.png}
+\caption{AUROC and open-set macro-F1 with each component removed (four groups, first three seeds).}\label{fig:abl}
+\end{figure*}
+
+The flow statistics contribute most. Without them AUROC falls by 0.164 and open-set macro-F1 by 0.097 on S2 (both significant), and AUROC falls by 0.103 on S3. The prototype loss improves AUROC on S2 by 0.027 ($p=0.042$) and TPR@5\%FPR from 0.515 to 0.610; on S3 its effect shrinks to 0.006 and is not significant, as the shift outweighs the benefit of more compact clusters. Removing the timing feature or the packet graph changes AUROC by at most 0.013 ($p\ge0.09$). Because the packet sequences are simulated from the same statistics that the MLP receives, the graph adds noise instead of new information, and these two ablations cannot show whether real packet order and timing would help.
+
+%======================================================================
+\section{Discussion}\label{sec:discussion}
+
+\subsection{Why the method works and practical implications}
+The prototype loss draws each class into a compact cluster, so one shared covariance fits all known classes and unknown flows tend to fall between clusters, while a softmax head stays confident far from the training data. A 0.165\,MB model that labels about 64,000 flows per second on two CPU threads can run at the network edge, but the temporal results show it would need periodic recalibration on recent traffic.
+
+\subsection{Failure cases}
+Most unknown flows that the model accepts are labelled benign (88\% to 99\% of the missed flows for G1 to G3 on S2), which is the most dangerous error for an intrusion detection system. SSH-Patator is almost never rejected (recall 0.01), because its short encrypted sessions have the same statistics as ordinary SSH logins. XSS is rarely rejected (recall 0.04) because it resembles the known web brute-force class, which receives 43\% of the missed G4 flows.
+
+\subsection{Threats to validity}
+The packet graphs are simulated, so the results for the graph branch and the timing feature do not describe real packet sequences. Only one dataset was used, VPN and Tor traffic were not tested, and the known labelling errors of CIC-IDS2017 \cite{engelen2021troubleshooting} were not corrected. The temporal shift is strongest for benign traffic, which spans the week, and mild for attack families, which each occur within one session. The FG-SAT-style and Deep SVDD baselines are re-implementations, and class caps change the class proportions relative to real traffic.
+
+\subsection{Achievement of the research gap and objectives}
+RQ1 is partly supported: the model ties the strongest baselines in detection at a fraction of their cost. For RQ2, every method degrades on later traffic and the adaptive threshold does not recover the loss, and for RQ3 the flow statistics and the prototype loss matter most. The earlier objectives were met: a CPU-sized model, joint classification and rejection, a test on later traffic, joint reporting of accuracy and cost, ablations, and released code and splits. Better rejection than simple baselines was achieved only against the FG-SAT-style model and the softmax head, and the adaptive threshold did not reduce the effect of shift. The research gap itself, a missing evaluation of a small open-set model on later traffic with accuracy and cost reported together, is closed by these experiments.
+
+%======================================================================
+\section{Conclusion and future work}\label{sec:conclusion}
+
+This paper presented a 41,024-parameter encoder that combines a packet-graph branch and a flow-statistics branch, trained with prototype learning and paired with Mahalanobis rejection. On random open-set splits of CIC-IDS2017 it detects unknown attacks as well as the strongest baselines (AUROC 0.885) at a fraction of their cost, with the flow statistics and the prototype loss as its effective parts. On later traffic its AUROC drops by 0.096 and its false alarms nearly quadruple, as for every method tested, and a label-free adaptive threshold only trades false alarms for missed attacks. Future work will use real packet sequences from the CIC-IDS2017 captures, test VPN and Tor traffic and other datasets, combine drift detection with limited relabelling, and turn confirmed clusters of rejected flows into new prototypes, as GCLC does \cite{gclc2026}.
+
+%======================================================================
+\backmatter
+
+\bmhead{Acknowledgements}
+The authors thank the Canadian Institute for Cybersecurity for making the CIC-IDS2017 dataset publicly available.
+
+\section*{Declarations}
+
+\begin{itemize}
+\item Funding: This research received no external funding.
+\item Conflict of interest: The authors declare no conflict of interest.
+\item Data availability: CIC-IDS2017 is publicly available from the Canadian Institute for Cybersecurity at \url{https://www.unb.ca/cic/datasets/ids-2017.html}. The split of every flow in every setting is in the supplementary material.
+\item Code availability: The complete experiment notebook, all result tables, all figures and the per-run results are provided as supplementary material with this paper.
+\item Use of AI-assisted tools: The authors used Claude (Anthropic), an AI assistant, to help develop and debug the experiment code, to analyse the results and to draft and edit the text of this paper. The authors designed the study, ran all experiments, checked every result, table, figure and reference against the experiment outputs, and take full responsibility for the content.
+\item Author contribution: Both authors contributed equally to all parts of the work.
+\end{itemize}
+
+\bibliography{refs}
+
+\end{document}

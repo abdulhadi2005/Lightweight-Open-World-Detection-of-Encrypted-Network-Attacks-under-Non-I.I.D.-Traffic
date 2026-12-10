@@ -1,0 +1,144 @@
+{
+ "S2": {
+  "G1_recon": {
+   "top": [
+    [
+     "BENIGN",
+     0.8846938775510204
+    ],
+    [
+     "DDoS",
+     0.05612244897959184
+    ],
+    [
+     "DoS_Hulk",
+     0.03469387755102041
+    ]
+   ],
+   "recall_by_family": {
+    "PortScan": 0.5925155925155925
+   }
+  },
+  "G2_slowDoS": {
+   "top": [
+    [
+     "BENIGN",
+     0.9925373134328358
+    ]
+   ],
+   "recall_by_family": {
+    "DoS_Slowloris": 0.8628799999999999,
+    "DoS_Slowhttptest": 0.7512000000000001
+   }
+  },
+  "G3_bruteforce": {
+   "top": [
+    [
+     "BENIGN",
+     0.9868457878533445
+    ],
+    [
+     "WebAttack_BruteForce",
+     0.011894766302826756
+    ]
+   ],
+   "recall_by_family": {
+    "FTP_Patator": 0.48208,
+    "SSH_Patator": 0.009125475285171103
+   }
+  },
+  "G4_bot_web": {
+   "top": [
+    [
+     "BENIGN",
+     0.4565342544617156
+    ],
+    [
+     "WebAttack_BruteForce",
+     0.43062751871042027
+    ],
+    [
+     "PortScan",
+     0.10938399539435809
+    ]
+   ],
+   "recall_by_family": {
+    "Bot": 0.4356083086053412,
+    "WebAttack_XSS": 0.03558282208588957
+   }
+  }
+ },
+ "S3": {
+  "G1_recon": {
+   "top": [
+    [
+     "BENIGN",
+     0.8111111111111111
+    ],
+    [
+     "Bot",
+     0.08496732026143791
+    ],
+    [
+     "DDoS",
+     0.07516339869281045
+    ]
+   ],
+   "recall_by_family": {
+    "PortScan": 0.3638253638253639
+   }
+  },
+  "G2_slowDoS": {
+   "top": [
+    [
+     "WebAttack_BruteForce",
+     0.5448408871745419
+    ],
+    [
+     "BENIGN",
+     0.29604628736740596
+    ],
+    [
+     "WebAttack_XSS",
+     0.15718418514946964
+    ]
+   ],
+   "recall_by_family": {
+    "DoS_Slowloris": 0.81968,
+    "DoS_Slowhttptest": 0.84848
+   }
+  },
+  "G3_bruteforce": {
+   "top": [
+    [
+     "BENIGN",
+     0.9541671842007204
+    ],
+    [
+     "WebAttack_BruteForce",
+     0.04583281579927959
+    ]
+   ],
+   "recall_by_family": {
+    "FTP_Patator": 0.30735999999999997,
+    "SSH_Patator": 0.056527249683143224
+   }
+  },
+  "G4_bot_web": {
+   "top": [
+    [
+     "WebAttack_BruteForce",
+     0.5427749820273184
+    ],
+    [
+     "BENIGN",
+     0.45363048166786485
+    ]
+   ],
+   "recall_by_family": {
+    "Bot": 0.6439169139465876,
+    "WebAttack_XSS": 0.0294478527607362
+   }
+  }
+ }
+}

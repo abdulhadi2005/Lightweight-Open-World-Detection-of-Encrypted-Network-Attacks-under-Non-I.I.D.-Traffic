@@ -1,0 +1,187 @@
+[
+ {
+  "setting": "S3",
+  "group": "G1_recon",
+  "method": "abl_no_graph",
+  "seed": 42,
+  "N": 20,
+  "cfg_hash": "5d9d4395b4",
+  "n_known": 14146,
+  "n_unknown": 481,
+  "far": 0.18931146613883784,
+  "closed_acc": 0.8659691785663792,
+  "closed_macro_f1": 0.7093142216761871,
+  "open_macro_f1": 0.6365895931509621,
+  "unk_recall": 0.6715176715176715,
+  "unk_precision": 0.10763078973675441,
+  "auroc": 0.860454150112004,
+  "ap": 0.10781873138564083,
+  "tpr_at_5fpr": 0.004158004158004158,
+  "time_bins": [
+   {
+    "bin": 0,
+    "t_median": 123240.0,
+    "far": 0.07723855092276145,
+    "unk_recall": NaN
+   },
+   {
+    "bin": 1,
+    "t_median": 209100.0,
+    "far": 0.09706083390293917,
+    "unk_recall": NaN
+   },
+   {
+    "bin": 2,
+    "t_median": 210780.0,
+    "far": 0.24538619275461382,
+    "unk_recall": NaN
+   },
+   {
+    "bin": 3,
+    "t_median": 212220.0,
+    "far": 0.17019822282980177,
+    "unk_recall": NaN
+   },
+   {
+    "bin": 4,
+    "t_median": 213480.0,
+    "far": 0.11346548188653452,
+    "unk_recall": NaN
+   },
+   {
+    "bin": 5,
+    "t_median": 394740.0,
+    "far": 0.2781954887218045,
+    "unk_recall": NaN
+   },
+   {
+    "bin": 6,
+    "t_median": 399300.0,
+    "far": 0.04937163375224417,
+    "unk_recall": 0.7249283667621776
+   },
+   {
+    "bin": 7,
+    "t_median": 402300.0,
+    "far": 0.31203007518796994,
+    "unk_recall": 0.5303030303030303
+   },
+   {
+    "bin": 8,
+    "t_median": 403860.0,
+    "far": 0.387140902872777,
+    "unk_recall": NaN
+   },
+   {
+    "bin": 9,
+    "t_median": 404160.0,
+    "far": 0.1409028727770178,
+    "unk_recall": NaN
+   }
+  ],
+  "far_by_day": {
+   "Tuesday": 0.08337420304070622,
+   "Wednesday": 0.169,
+   "Thursday": 0.04423076923076923,
+   "Friday": 0.24897525428875056
+  },
+  "per_class_f1": {
+   "BENIGN": 0.9064282997337391,
+   "Bot": 0.0,
+   "DDoS": 0.9951961569255404,
+   "DoS_GoldenEye": 0.984920634920635,
+   "DoS_Hulk": 0.8513761467889909,
+   "DoS_Slowhttptest": 0.8048302872062664,
+   "DoS_Slowloris": 0.7564665690580771,
+   "FTP_Patator": 0.9940071913703555,
+   "SSH_Patator": 0.8863796753705011,
+   "WebAttack_BruteForce": 0.16226415094339622,
+   "WebAttack_XSS": 0.4605873261205564
+  },
+  "unknown_accepted_as": {
+   "BENIGN": 135,
+   "DDoS": 17,
+   "WebAttack_XSS": 5,
+   "Bot": 1
+  },
+  "unknown_recall_by_family": {
+   "PortScan": 0.6715176715176715
+  },
+  "thr_change_mean": 1.0,
+  "params": 24000,
+  "train_time_s": 4.026788949966431,
+  "epochs_run": 14,
+  "history": [
+   {
+    "epoch": 1,
+    "train_loss": 1.0737486881996268,
+    "val_macro_f1": 0.8096257911626459
+   },
+   {
+    "epoch": 2,
+    "train_loss": 0.42553992769611415,
+    "val_macro_f1": 0.7937887800653332
+   },
+   {
+    "epoch": 3,
+    "train_loss": 0.3236706861809118,
+    "val_macro_f1": 0.8073195603541058
+   },
+   {
+    "epoch": 4,
+    "train_loss": 0.28049747979463036,
+    "val_macro_f1": 0.813909129179535
+   },
+   {
+    "epoch": 5,
+    "train_loss": 0.2366130174095951,
+    "val_macro_f1": 0.8166818800287533
+   },
+   {
+    "epoch": 6,
+    "train_loss": 0.2120346382482728,
+    "val_macro_f1": 0.8175403392458495
+   },
+   {
+    "epoch": 7,
+    "train_loss": 0.19486320552541248,
+    "val_macro_f1": 0.8167905487400605
+   },
+   {
+    "epoch": 8,
+    "train_loss": 0.18013927118102116,
+    "val_macro_f1": 0.8277789909367083
+   },
+   {
+    "epoch": 9,
+    "train_loss": 0.16802709494064103,
+    "val_macro_f1": 0.8174872900061039
+   },
+   {
+    "epoch": 10,
+    "train_loss": 0.16229391809719712,
+    "val_macro_f1": 0.8253563010904474
+   },
+   {
+    "epoch": 11,
+    "train_loss": 0.1549098740762739,
+    "val_macro_f1": 0.8087242671658373
+   },
+   {
+    "epoch": 12,
+    "train_loss": 0.1445039208255597,
+    "val_macro_f1": 0.8219435665660931
+   },
+   {
+    "epoch": 13,
+    "train_loss": 0.13541852182416775,
+    "val_macro_f1": 0.8219989827720261
+   },
+   {
+    "epoch": 14,
+    "train_loss": 0.1347843426377026,
+    "val_macro_f1": 0.8193247706151454
+   }
+  ]
+ }
+]

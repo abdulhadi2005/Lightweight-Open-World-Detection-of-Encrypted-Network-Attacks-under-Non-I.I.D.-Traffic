@@ -1,0 +1,15 @@
+,G1_recon,G2_slowDoS,G3_bruteforce,G4_bot_web
+S2 | Proposed (prototype + Mahalanobis),0.7647,0.7677,0.3341,0.4168
+S2 | Proposed + adaptive threshold,0.7647,0.7677,0.3341,0.4168
+S2 | Same encoder + softmax (MSP),0.1002,0.1322,0.0134,0.3736
+S2 | FG-SAT-style GraphSAT (MSP),0.3489,0.3251,0.0014,0.2536
+S2 | Deep SVDD (OC-MAL-style),0.8299,0.9658,0.4557,0.3848
+S2 | k-NN on flow stats (CBR-style),0.9505,0.9976,0.976,0.3536
+S2 | Random Forest (MSP),0.7629,0.9036,0.2757,0.2301
+S3 | Proposed (prototype + Mahalanobis),0.0765,0.1236,0.0,0.0024
+S3 | Proposed + adaptive threshold,0.0765,0.1236,0.0,0.0024
+S3 | Same encoder + softmax (MSP),0.1189,0.1432,0.0487,0.4452
+S3 | FG-SAT-style GraphSAT (MSP),0.1464,0.2537,0.0016,0.1628
+S3 | Deep SVDD (OC-MAL-style),0.2058,0.2798,0.0007,0.0392
+S3 | k-NN on flow stats (CBR-style),0.0,0.0436,0.0,0.0
+S3 | Random Forest (MSP),0.1298,0.3062,0.0121,0.0122

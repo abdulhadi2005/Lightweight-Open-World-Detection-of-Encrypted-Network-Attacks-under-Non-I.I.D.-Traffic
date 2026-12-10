@@ -1,0 +1,111 @@
+{
+ "cfg": {
+  "seeds": [
+   42,
+   123,
+   2025,
+   2026,
+   3407
+  ],
+  "n_ablation_seeds": 3,
+  "n_n50_seeds": 3,
+  "max_per_class": 5000,
+  "max_benign": 20000,
+  "min_class_flows": 100,
+  "split_frac": [
+   0.6,
+   0.15,
+   0.25
+  ],
+  "N_primary": 20,
+  "N_values": [
+   20,
+   50
+  ],
+  "epochs": 40,
+  "patience": 6,
+  "batch_size": 512,
+  "lr": 0.002,
+  "weight_decay": 0.0001,
+  "hidden": 64,
+  "embed_dim": 64,
+  "pl_weight": 0.05,
+  "dropout": 0.1,
+  "coverage": 0.95,
+  "rf_trees": 100,
+  "knn_k": 10,
+  "knn_ref_max": 30000,
+  "adaptive": {
+   "chunk": 256,
+   "window": 1000,
+   "guard": 1.5,
+   "q": 0.95,
+   "alpha": 0.2,
+   "lo": 0.75,
+   "hi": 1.5,
+   "min_obs": 50
+  },
+  "time_bins": 10,
+  "tsne_points": 3000,
+  "split_seed": 0,
+  "sample_seed": 0,
+  "graph_seed": 0
+ },
+ "cfg_hash": "5d9d4395b4",
+ "unknown_groups": {
+  "G1_recon": [
+   "PortScan"
+  ],
+  "G2_slowDoS": [
+   "DoS_Slowloris",
+   "DoS_Slowhttptest"
+  ],
+  "G3_bruteforce": [
+   "FTP_Patator",
+   "SSH_Patator"
+  ],
+  "G4_bot_web": [
+   "Bot",
+   "WebAttack_XSS"
+  ]
+ },
+ "features": [
+  "Flow Duration",
+  "Total Fwd Packets",
+  "Total Backward Packets",
+  "Total Length of Fwd Packets",
+  "Total Length of Bwd Packets",
+  "Fwd Packet Length Max",
+  "Fwd Packet Length Min",
+  "Fwd Packet Length Mean",
+  "Fwd Packet Length Std",
+  "Bwd Packet Length Max",
+  "Bwd Packet Length Min",
+  "Bwd Packet Length Mean",
+  "Bwd Packet Length Std",
+  "Flow Bytes/s",
+  "Flow Packets/s",
+  "Flow IAT Mean",
+  "Flow IAT Std",
+  "Flow IAT Max",
+  "Flow IAT Min",
+  "Fwd IAT Mean",
+  "Fwd IAT Std",
+  "Bwd IAT Mean",
+  "Bwd IAT Std",
+  "FIN Flag Count",
+  "SYN Flag Count",
+  "RST Flag Count",
+  "PSH Flag Count",
+  "ACK Flag Count",
+  "URG Flag Count",
+  "Down/Up Ratio",
+  "Average Packet Size",
+  "Packet Length Mean",
+  "Packet Length Std"
+ ],
+ "quick": false,
+ "python": "3.13.16",
+ "torch": "2.11.0+cu130",
+ "device": "Tesla T4"
+}

@@ -1,0 +1,14 @@
+Work,Year,Dataset,Method,Reported result (from Phase 1/2),Rejects unknown,Handles shift,Cost reported
+Open-Detect [11],2025,"USTC-TFC2016, Malicious TLS","CVAE + Gaussian prototypes, distance threshold",99.28% closed; 85.94–98.20% open-world acc.,Yes,No,Detection time
+ETooL [12],2025,"APP53, ISCX-Botnet, NETD","Frozen LLM + traffic graph, instruction tuning",APP53 O.O.D. F1 74.88%,No,Yes (drift),"Latency, GPU memory"
+FG-SAT [13],2024,"CIC-IoT2023, APP-SHIFTS","Flow graph + GraphSAT, JSD feature selection",85.08% attack; 89.79% under shift,No,Yes (env. shift),"Params, time"
+EAPT [1],2025,4 traffic datasets,Adversarial pre-trained Transformer,86.7% less pre-training data,No,No,Size
+LGR-CE [2],2025,"WWT, ISCX-2012, ISCX-Tor",GraphSAGE + header/payload fusion,F1 0.9938 (ISCX-2012),No,No,Params
+HCA-Net [3],2025,3 public datasets,"Light CNN, class-incremental",Better than incremental baselines,No,Partial,Yes
+TrafficCLIP [4],2025,4 public datasets,CLIP-style encoders + adapter,+6.79% to +47.88% vs DL,No,No,Training
+Graph Sketch [5],2025,ISCX-VPN / nonVPN,Time series + graph sketch,Higher acc. than sequence baselines,No,No,No
+OC-MAL [6],2025,1 malicious-traffic dataset,Autoencoder + Deep SVDD,Average AUC 95.16%,Yes,No,No
+GCLC [7],2026,3 public + 1 private,GNN + contrastive + Mahalanobis + clustering,95.02% new-class acc.,Yes,Partial (augm.),No
+CBR [8],2026,Encrypted traffic,HNSW retrieval + OOD check,Real-time alternative to retraining,Partial,Partial,Speed
+"This work, S2 (open set)",2026,CIC-IDS2017 (simulated packet graphs),"GraphSAGE + MLP, prototype learning, Mahalanobis",AUROC 0.885 ± 0.010; TPR@5%FPR 0.571 ± 0.086; open-set macro-F1 0.816 ± 0.005,Yes,No,"41,024 params; 0.016 ms/flow CPU"
+"This work, S3 (open set + time shift)",2026,CIC-IDS2017 (simulated packet graphs),"GraphSAGE + MLP, prototype learning, Mahalanobis",AUROC 0.789 ± 0.019; TPR@5%FPR 0.051 ± 0.043; open-set macro-F1 0.659 ± 0.008,Yes,Yes (chronological test),"41,024 params; 0.016 ms/flow CPU"

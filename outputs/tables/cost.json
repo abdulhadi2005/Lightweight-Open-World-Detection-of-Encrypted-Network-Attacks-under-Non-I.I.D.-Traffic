@@ -1,0 +1,51 @@
+{
+ "cost": {
+  "Proposed": {
+   "params": 41024,
+   "size_MB": 0.1651287078857422,
+   "ms_per_flow_b256": 0.015674679687549542,
+   "ms_per_flow_b1": 1.0709464997944451,
+   "activation_MB_b256": 3.4375
+  },
+  "Same encoder + softmax (MSP)": {
+   "params": 41035,
+   "size_MB": 0.16536998748779297,
+   "ms_per_flow_b256": 0.015007753906104426,
+   "ms_per_flow_b1": 0.9828245001699543,
+   "activation_MB_b256": 3.4482421875
+  },
+  "FG-SAT-style GraphSAT": {
+   "params": 13899,
+   "size_MB": 0.056944847106933594,
+   "ms_per_flow_b256": 0.017647164062495335,
+   "ms_per_flow_b1": 0.9409625001808308,
+   "activation_MB_b256": 3.9482421875
+  },
+  "Deep SVDD": {
+   "params": 39488,
+   "size_MB": 0.15364551544189453,
+   "ms_per_flow_b256": 0.018020581250155487,
+   "ms_per_flow_b1": 0.7987439998942136,
+   "activation_MB_b256": 3.25
+  },
+  "Random Forest": {
+   "params": 165078,
+   "size_MB": 23.968945503234863,
+   "ms_per_flow_b256": 0.03065113515638984,
+   "ms_per_flow_b1": 5.300669999996899,
+   "activation_MB_b256": NaN
+  },
+  "k-NN (CBR-style)": {
+   "params": 990000,
+   "size_MB": 3.77655029296875,
+   "ms_per_flow_b256": 0.07374783749938274,
+   "ms_per_flow_b1": 1.6612295003142208,
+   "activation_MB_b256": 29.296875
+  }
+ },
+ "meta": {
+  "cpu": "x86_64",
+  "torch_threads": 2,
+  "graph_simulation_ms_per_flow": 0.005561655000065002
+ }
+}

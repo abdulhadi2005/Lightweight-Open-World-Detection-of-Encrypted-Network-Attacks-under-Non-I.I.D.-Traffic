@@ -1,0 +1,13 @@
+label,test,train,val
+BENIGN,Friday,"Monday, Tuesday, Wednesday, Thursday","Thursday, Friday"
+Bot,Friday,Friday,Friday
+DDoS,Friday,Friday,Friday
+DoS_GoldenEye,Wednesday,Wednesday,Wednesday
+DoS_Hulk,Wednesday,Wednesday,Wednesday
+DoS_Slowhttptest,Wednesday,Wednesday,Wednesday
+DoS_Slowloris,Wednesday,Wednesday,Wednesday
+FTP_Patator,Tuesday,Tuesday,Tuesday
+PortScan,Friday,Friday,Friday
+SSH_Patator,Tuesday,Tuesday,Tuesday
+WebAttack_BruteForce,Thursday,Thursday,Thursday
+WebAttack_XSS,Thursday,Thursday,Thursday

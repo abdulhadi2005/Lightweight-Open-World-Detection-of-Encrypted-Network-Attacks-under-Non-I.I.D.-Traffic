@@ -1,0 +1,26 @@
+{
+ "percentiles": {
+  "p25": 4.0,
+  "p50": 7.0,
+  "p75": 14.0,
+  "p90": 24.0,
+  "p95": 53.0,
+  "p99": 78.0
+ },
+ "share_le_20": 0.8381704440570198,
+ "share_le_50": 0.9376645130413974,
+ "per_class_median": {
+  "BENIGN": 4.0,
+  "Bot": 7.0,
+  "DDoS": 8.0,
+  "DoS_GoldenEye": 11.0,
+  "DoS_Hulk": 13.0,
+  "DoS_Slowhttptest": 7.0,
+  "DoS_Slowloris": 4.0,
+  "FTP_Patator": 24.0,
+  "PortScan": 4.0,
+  "SSH_Patator": 53.0,
+  "WebAttack_BruteForce": 4.0,
+  "WebAttack_XSS": 4.0
+ }
+}

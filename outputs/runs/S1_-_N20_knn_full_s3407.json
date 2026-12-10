@@ -1,0 +1,102 @@
+[
+ {
+  "setting": "S1",
+  "group": "-",
+  "method": "knn",
+  "seed": 3407,
+  "N": 20,
+  "cfg_hash": "5d9d4395b4",
+  "n_known": 14627,
+  "n_unknown": 0,
+  "far": 0.05366787447870377,
+  "closed_acc": 0.9734737129965133,
+  "closed_macro_f1": 0.9157144634203761,
+  "open_macro_f1": 0.8966102469388915,
+  "time_bins": [
+   {
+    "bin": 0,
+    "t_median": 120060.0,
+    "far": 0.06288448393711552,
+    "unk_recall": NaN
+   },
+   {
+    "bin": 1,
+    "t_median": 131580.0,
+    "far": 0.034859876965140126,
+    "unk_recall": NaN
+   },
+   {
+    "bin": 2,
+    "t_median": 208320.0,
+    "far": 0.043745727956254275,
+    "unk_recall": NaN
+   },
+   {
+    "bin": 3,
+    "t_median": 210120.0,
+    "far": 0.04921394395078606,
+    "unk_recall": NaN
+   },
+   {
+    "bin": 4,
+    "t_median": 211860.0,
+    "far": 0.06288448393711552,
+    "unk_recall": NaN
+   },
+   {
+    "bin": 5,
+    "t_median": 213420.0,
+    "far": 0.041695146958304855,
+    "unk_recall": NaN
+   },
+   {
+    "bin": 6,
+    "t_median": 296280.0,
+    "far": 0.059466848940533154,
+    "unk_recall": NaN
+   },
+   {
+    "bin": 7,
+    "t_median": 383760.0,
+    "far": 0.06976744186046512,
+    "unk_recall": NaN
+   },
+   {
+    "bin": 8,
+    "t_median": 399900.0,
+    "far": 0.05471956224350205,
+    "unk_recall": NaN
+   },
+   {
+    "bin": 9,
+    "t_median": 403740.0,
+    "far": 0.057455540355677154,
+    "unk_recall": NaN
+   }
+  ],
+  "far_by_day": {
+   "Monday": 0.0852359208523592,
+   "Tuesday": 0.043876383059900805,
+   "Wednesday": 0.04744916161255797,
+   "Thursday": 0.06935388263189093,
+   "Friday": 0.05695266272189349
+  },
+  "per_class_f1": {
+   "BENIGN": 0.9835275210928084,
+   "Bot": 0.9724238026124818,
+   "DDoS": 0.9968051118210862,
+   "DoS_GoldenEye": 0.9877130400317082,
+   "DoS_Hulk": 0.9876049580167933,
+   "DoS_Slowhttptest": 0.9939927913496196,
+   "DoS_Slowloris": 0.989204318272691,
+   "FTP_Patator": 0.9951961569255404,
+   "PortScan": 0.9761658031088083,
+   "SSH_Patator": 0.9693486590038314,
+   "WebAttack_BruteForce": 0.7066848567530696,
+   "WebAttack_XSS": 0.42990654205607476
+  },
+  "thr_change_mean": 1.0,
+  "params": 990000,
+  "train_time_s": 0.18071866035461426
+ }
+]
