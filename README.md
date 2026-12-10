@@ -46,6 +46,7 @@ Code, results and paper for a **41,024-parameter encoder** that classifies encry
 | **Record** | <https://zenodo.org/records/25040303> |
 | **Paper license** | [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/) |
 | **Code repository** | <https://github.com/abdulhadi2005/Lightweight-Open-World-Detection-of-Encrypted-Network-Attacks-under-Non-I.I.D.-Traffic> |
+| **Video link** | <https://www.youtube.com/watch?v=_e9EpMALkGg> |
 | **Language** | English |
 
 **Keywords:** encrypted traffic classification · open-set recognition · intrusion detection · graph neural networks · prototype learning · distribution shift
